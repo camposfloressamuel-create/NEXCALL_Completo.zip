@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nexcall_graphite">#0D1117</color>
+    <color name="nexcall_surface">#161B22</color>
+    <color name="nexcall_emerald">#10B981</color>
+    <color name="nexcall_emerald_dark">#059669</color>
+</resources>

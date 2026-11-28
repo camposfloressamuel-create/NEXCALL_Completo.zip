@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXCALL — Panel Administrativo</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js" onerror="window.__NEXCALL_CONFIG_MISSING=true"></script>
+</head>
+<body>
+  <!-- Pantalla de autenticación obligatoria -->
+  <section id="login-view" class="login-container">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-shield">N</div>
+        <div>
+          <h1>NEXCALL Admin</h1>
+          <p class="muted">Acceso exclusivo para administradores y moderadores</p>
+        </div>
+      </div>
+
+      <div id="config-warning" class="alert alert-amber hidden">
+        Configura <code>admin/config.js</code> (copiando <code>config.example.js</code>) o ingresa tu URL y Anon Key de Supabase abajo para conectar el panel.
+      </div>
+
+      <form id="login-form" class="stack">
+        <div id="manual-supabase-fields" class="stack hidden">
+          <label>Supabase URL
+            <input type="url" id="supabase-url" placeholder="https://tu-proyecto.supabase.co" />
+          </label>
+          <label>Supabase Anon Key
+            <input type="text" id="supabase-key" placeholder="eyJ..." />
+          </label>
+        </div>
+        <label>Correo de administrador
+          <input type="email" id="admin-email" required placeholder="admin@tudominio.com" />
+        </label>
+        <label>Contraseña
+          <input type="password" id="admin-password" required placeholder="••••••••" />
+        </label>
+        <button type="submit" class="btn btn-primary">Iniciar sesión segura</button>
+        <p id="login-error" class="error-text hidden"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Panel principal (solo visible tras verificar rol admin/moderator en Supabase) -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand compact">
+        <div class="brand-shield">N</div>
+        <div>
+          <strong>NEXCALL</strong>
+          <small id="admin-badge" class="muted">Administrador</small>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-item" data-tab="reports">Moderación y Reportes</button>
+        <button class="nav-item" data-tab="disputes">Disputas</button>
+        <button class="nav-item" data-tab="numbers">Gestión de Números</button>
+        <button class="nav-item" data-tab="businesses">Empresas y Verificación</button>
+        <button class="nav-item" data-tab="users">Control Antiabuso</button>
+        <button class="nav-item" data-tab="audit">Auditoría Administrativa</button>
+        <button class="nav-item" data-tab="settings">Configuración</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="refresh-all-btn" class="btn btn-secondary">Actualizar datos</button>
+        <button id="logout-btn" class="btn btn-danger">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <h2 id="view-title">Dashboard</h2>
+        <span id="status-toast" class="toast hidden"></span>
+      </header>
+
+      <!-- 1. Dashboard -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card"><span>Reportes pendientes</span><strong id="kpi-pending">0</strong></div>
+          <div class="kpi-card"><span>Reportes aprobados</span><strong id="kpi-approved">0</strong></div>
+          <div class="kpi-card"><span>Reportes rechazados</span><strong id="kpi-rejected">0</strong></div>
+          <div class="kpi-card"><span>Empresas por verificar</span><strong id="kpi-biz-pending">0</strong></div>
+        </div>
+        <div class="panel-box">
+          <h3>Números más reportados</h3>
+          <table>
+            <thead>
+              <tr><th>Número</th><th>Categoría</th><th>Riesgo</th><th>Reportes</th><th>Estado</th></tr>
+            </thead>
+            <tbody id="top-numbers-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. Moderación y Reportes -->
+      <section id="tab-reports" class="tab-panel">
+        <div class="panel-box">
+          <h3>Reportes comunitarios y comentarios</h3>
+          <table>
+            <thead>
+              <tr><th>Número</th><th>Categoría</th><th>Comentario</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="reports-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. Disputas -->
+      <section id="tab-disputes" class="tab-panel">
+        <div class="panel-box">
+          <h3>Disputas de clasificación</h3>
+          <table>
+            <thead>
+              <tr><th>Número</th><th>Categoría sugerida</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="disputes-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. Gestión de Números -->
+      <section id="tab-numbers" class="tab-panel">
+        <div class="panel-box">
+          <h3>Directorio de números evaluados</h3>
+          <table>
+            <thead>
+              <tr><th>Número</th><th>País</th><th>Categoría</th><th>Riesgo</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="numbers-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. Empresas -->
+      <section id="tab-businesses" class="tab-panel">
+        <div class="panel-box">
+          <h3>Empresas y verificación</h3>
+          <table>
+            <thead>
+              <tr><th>Empresa</th><th>Teléfono</th><th>Categoría</th><th>Verificación</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="businesses-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. Control Antiabuso -->
+      <section id="tab-users" class="tab-panel">
+        <div class="panel-box">
+          <h3>Contribuyentes y suspensión de cuentas abusivas</h3>
+          <table>
+            <thead>
+              <tr><th>Usuario</th><th>Rol</th><th>Confianza</th><th>Estado</th><th>Acción</th></tr>
+            </thead>
+            <tbody id="users-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7. Auditoría -->
+      <section id="tab-audit" class="tab-panel">
+        <div class="panel-box">
+          <h3>Registro de actividades administrativas</h3>
+          <table>
+            <thead>
+              <tr><th>Fecha</th><th>Acción</th><th>Objetivo</th><th>Detalle</th></tr>
+            </thead>
+            <tbody id="audit-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. Configuración -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="panel-box">
+          <h3>Parámetros globales del sistema</h3>
+          <div id="settings-list" class="stack"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

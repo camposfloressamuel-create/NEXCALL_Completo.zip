@@ -1,0 +1,4 @@
+# Copia este archivo como local.properties (opcional) o configura secretos en GitHub Actions.
+# Si se dejan vacíos, NEXCALL compila y funciona en modo local sin errores.
+NEXCALL_SUPABASE_URL=
+NEXCALL_SUPABASE_ANON_KEY=

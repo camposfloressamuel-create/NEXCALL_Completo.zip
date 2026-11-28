@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Escudo principal de seguridad NEXCALL -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,22 L78,31 L78,52 C78,68 67.5,81.5 54,87 C40.5,81.5 30,68 30,52 L30,31 Z" />
+    <!-- Escudo interior grafito -->
+    <path
+        android:fillColor="#0D1117"
+        android:pathData="M54,28 L72,35 L72,52 C72,64.5 64,75 54,80 C44,75 36,64.5 36,52 L36,35 Z" />
+    <!-- Auricular estilizado con onda de verificación -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M45,42 C43.5,42 42.5,43.2 42.5,44.8 C42.5,57.5 52.5,67.5 65.2,67.5 C66.8,67.5 68,66.5 68,65 L68,60.5 C68,59.3 67.1,58.3 65.9,58.1 L61.2,57.4 C60.2,57.2 59.2,57.6 58.6,58.4 L56.8,60.5 C53.4,58.7 51.3,56.6 49.5,53.2 L51.6,51.4 C52.4,50.8 52.8,49.8 52.6,48.8 L51.9,44.1 C51.7,42.9 50.7,42 49.5,42 Z" />
+    <!-- Onda de señal inteligente verificada -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#10B981"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M57,41 C61.5,41 65,44.5 65,49" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#6EE7B7"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M57,46 C59,46 60.5,47.5 60.5,49.5" />
+</vector>

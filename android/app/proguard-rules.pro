@@ -1,0 +1,5 @@
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keepattributes *Annotation*
+-keep class com.nexcall.app.data.remote.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
