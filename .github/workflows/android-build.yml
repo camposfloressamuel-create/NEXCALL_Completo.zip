@@ -14,6 +14,19 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
+      - name: Detectar carpeta android
+        id: paths
+        run: |
+          if [ -d "android" ]; then
+            echo "android_dir=android" >> "$GITHUB_OUTPUT"
+          elif [ -d "NEXCALL/android" ]; then
+            echo "android_dir=NEXCALL/android" >> "$GITHUB_OUTPUT"
+          else
+            echo "No se encontró la carpeta android en la raíz del repositorio."
+            ls -la
+            exit 1
+          fi
+
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
         with:
@@ -29,14 +42,14 @@ jobs:
           gradle-version: '8.9'
 
       - name: Ejecutar pruebas unitarias
-        working-directory: android
+        working-directory: ${{ steps.paths.outputs.android_dir }}
         env:
           NEXCALL_SUPABASE_URL: ${{ secrets.NEXCALL_SUPABASE_URL }}
           NEXCALL_SUPABASE_ANON_KEY: ${{ secrets.NEXCALL_SUPABASE_ANON_KEY }}
         run: gradle testDebugUnitTest --stacktrace
 
       - name: Compilar APK Debug
-        working-directory: android
+        working-directory: ${{ steps.paths.outputs.android_dir }}
         env:
           NEXCALL_SUPABASE_URL: ${{ secrets.NEXCALL_SUPABASE_URL }}
           NEXCALL_SUPABASE_ANON_KEY: ${{ secrets.NEXCALL_SUPABASE_ANON_KEY }}
@@ -46,12 +59,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nexcall-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.paths.outputs.android_dir }}/app/build/outputs/apk/debug/*.apk
           retention-days: 30
 
-      - name: Compilar APK Release firmada (solo si existen secretos de firma)
-        if: ${{ secrets.NEXCALL_KEYSTORE_BASE64 != '' && secrets.NEXCALL_KEYSTORE_PASSWORD != '' && secrets.NEXCALL_KEY_ALIAS != '' && secrets.NEXCALL_KEY_PASSWORD != '' }}
-        working-directory: android
+      - name: Compilar APK Release firmada (opcional)
+        working-directory: ${{ steps.paths.outputs.android_dir }}
         env:
           NEXCALL_SUPABASE_URL: ${{ secrets.NEXCALL_SUPABASE_URL }}
           NEXCALL_SUPABASE_ANON_KEY: ${{ secrets.NEXCALL_SUPABASE_ANON_KEY }}
@@ -60,14 +72,18 @@ jobs:
           NEXCALL_KEY_ALIAS: ${{ secrets.NEXCALL_KEY_ALIAS }}
           NEXCALL_KEY_PASSWORD: ${{ secrets.NEXCALL_KEY_PASSWORD }}
         run: |
-          echo "$NEXCALL_KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
-          NEXCALL_KEYSTORE_PATH="$(pwd)/release-keystore.jks" gradle assembleRelease --stacktrace
-          rm -f release-keystore.jks
+          if [ -n "$NEXCALL_KEYSTORE_BASE64" ] && [ -n "$NEXCALL_KEYSTORE_PASSWORD" ] && [ -n "$NEXCALL_KEY_ALIAS" ] && [ -n "$NEXCALL_KEY_PASSWORD" ]; then
+            echo "$NEXCALL_KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+            NEXCALL_KEYSTORE_PATH="$(pwd)/release-keystore.jks" gradle assembleRelease --stacktrace
+            rm -f release-keystore.jks
+          else
+            echo "Firma release no configurada; se omite APK release (la APK debug ya fue generada)."
+          fi
 
-      - name: Publicar APK Release como Artifact
-        if: ${{ secrets.NEXCALL_KEYSTORE_BASE64 != '' && secrets.NEXCALL_KEYSTORE_PASSWORD != '' && secrets.NEXCALL_KEY_ALIAS != '' && secrets.NEXCALL_KEY_PASSWORD != '' }}
+      - name: Publicar APK Release como Artifact (si existe)
         uses: actions/upload-artifact@v4
         with:
           name: nexcall-release-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: ${{ steps.paths.outputs.android_dir }}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
           retention-days: 30
